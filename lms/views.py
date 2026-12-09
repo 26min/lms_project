@@ -16,9 +16,10 @@ from lms.services import (
 )
 from users.models import Payment
 from users.permissions import IsModerator, IsNotModerator, IsOwner
+from django.utils import timezone
+from lms.tasks import send_course_update_emails
 
-from .models import Subscription
-
+# from .models import Subscription
 
 
 class CourseViewSet(viewsets.ModelViewSet):
@@ -59,8 +60,6 @@ class CourseViewSet(viewsets.ModelViewSet):
 
         if subscriber_emails:
             send_course_update_emails.delay(course.title, subscriber_emails)
-
-
 
 
 class LessonListCreateView(generics.ListCreateAPIView):

@@ -1,6 +1,7 @@
 from celery import shared_task
 from django.core.mail import send_mass_mail
 
+
 @shared_task
 def send_course_update_emails(course_title, subscriber_emails):
     """Отправляет письма подписчикам курса (батчем)."""
