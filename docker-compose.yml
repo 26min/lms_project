@@ -1,0 +1,66 @@
+
+services:
+  # 1. База данных PostgreSQL
+  db:
+    image: postgres:15-alpine
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    env_file:
+      - .env
+    expose:
+      - "5432" # Доступно только внутри сети Docker
+
+  # 2. Redis (брокер сообщений для Celery)
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    expose:
+      - "6379" # Доступно только внутри сети Docker
+
+  # 3. Django (Web-приложение)
+  web:
+    build: .
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000" # Пробрасываем наружу, чтобы открыть в браузере
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+
+    # 4. Celery Worker (выполняет фоновые задачи)
+  celery_worker:
+    build: .
+    command: celery -A config worker --loglevel=info
+    restart: on-failure  # <-- ДОБАВИТЬ ЭТО
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+
+  # 5. Celery Beat (запускает задачи по расписанию)
+  celery_beat:
+    build: .
+    command: celery -A config beat --loglevel=info
+    restart: on-failure  # <-- ДОБАВИТЬ ЭТО
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+
+# Тома для сохранения данных (критерий задания!)
+volumes:
+  postgres_data:
+  redis_data:

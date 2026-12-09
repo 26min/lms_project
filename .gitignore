@@ -6,3 +6,7 @@ __pycache__/
 .idea/
 .mypy_cache/
 media/
+.coverage
+htmlcov/
+
+db.sqlite3
